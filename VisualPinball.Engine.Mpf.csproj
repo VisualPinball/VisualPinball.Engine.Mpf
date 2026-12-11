@@ -24,19 +24,19 @@
 
   <!-- Specify what version (commit tag) of YetAnotherHttpHandler to install-->
   <PropertyGroup Condition="'$(YetAnotherHttpHandlerVersion)' == ''">
-    <YetAnotherHttpHandlerVersion>1.10.0</YetAnotherHttpHandlerVersion>
+    <YetAnotherHttpHandlerVersion>1.11.7</YetAnotherHttpHandlerVersion>
   </PropertyGroup>
 
   <!-- Specify NuGet dependencies -->
   <ItemGroup>
-    <PackageReference Include="Grpc.Tools" Version="2.69.0 ">
+    <PackageReference Include="Grpc.Tools" Version="2.86.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Grpc.Net.Client" Version="2.67.0" />
-    <PackageReference Include="Google.Protobuf" Version="3.29.3" />
-    <PackageReference Include="System.IO.Pipelines" Version="7.0.0" />
-    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.0.0" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
+    <PackageReference Include="Google.Protobuf" Version="3.37.0" />
+    <PackageReference Include="System.IO.Pipelines" Version="10.0.8" />
+    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.2" />
   </ItemGroup>
 
   <!-- Configure proto compiler -->
@@ -48,7 +48,9 @@
   <Target Name="CopyNuGetDependencies" AfterTargets="AfterBuild">
     <ItemGroup>
       <OutputFiles Include="$(OutDir)/*.*"/>
+      <RetiredPluginFiles Include="./Plugins/System.Buffers.dll;./Plugins/System.Memory.dll;./Plugins/System.Numerics.Vectors.dll;./Plugins/System.Threading.Tasks.Extensions.dll"/>
     </ItemGroup>
+    <Delete Files="@(RetiredPluginFiles)" />
     <Copy SourceFiles="@(OutputFiles)" DestinationFolder="./Plugins" SkipUnchangedFiles="true"/>
   </Target>
 
@@ -70,6 +72,7 @@
     <ItemGroup>
       <PackageFiles Include="tmp/src/YetAnotherHttpHandler/**/*.*"/>
     </ItemGroup>
+    <RemoveDir Directories="YetAnotherHttpHandler"/>
     <Copy SourceFiles="@(PackageFiles)" DestinationFolder="YetAnotherHttpHandler/%(RecursiveDir)"/>
     <RemoveDir Directories="tmp;obj"/>
   </Target>
