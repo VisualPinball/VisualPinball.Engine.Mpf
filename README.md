@@ -56,14 +56,11 @@ git update-index --assume-unchanged Plugins/Google.Protobuf.dll.meta
 git update-index --assume-unchanged Plugins/Grpc.Core.Api.dll.meta
 git update-index --assume-unchanged Plugins/Grpc.Net.Client.dll.meta
 git update-index --assume-unchanged Plugins/Grpc.Net.Common.dll.meta
+git update-index --assume-unchanged Plugins/Microsoft.Extensions.DependencyInjection.Abstractions.dll.meta
 git update-index --assume-unchanged Plugins/Microsoft.Extensions.Logging.Abstractions.dll.meta
-git update-index --assume-unchanged Plugins/System.Buffers.dll.meta
 git update-index --assume-unchanged Plugins/System.Diagnostics.DiagnosticSource.dll.meta
 git update-index --assume-unchanged Plugins/System.IO.Pipelines.dll.meta
-git update-index --assume-unchanged Plugins/System.Memory.dll.meta
-git update-index --assume-unchanged Plugins/System.Numerics.Vectors.dll.meta
 git update-index --assume-unchanged Plugins/System.Runtime.CompilerServices.Unsafe.dll.meta
-git update-index --assume-unchanged Plugins/System.Threading.Tasks.Extensions.dll.meta
 git update-index --assume-unchanged Plugins/VisualPinball.Engine.Mpf.deps.json.meta
 git update-index --assume-unchanged Plugins/VisualPinball.Engine.Mpf.dll.meta
 git update-index --assume-unchanged Plugins/VisualPinball.Engine.Mpf.pdb.meta
