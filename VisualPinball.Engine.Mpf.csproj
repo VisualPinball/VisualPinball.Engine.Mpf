@@ -63,17 +63,33 @@
     <RemoveDir Directories="@(BuildArtifacts)"/>
   </Target>
 
-  <!-- Download YetAnotherHttpHandler from GitHub and copy into 'YetAnotherHttpHandler'-->
+  <!-- Download YetAnotherHttpHandler from GitHub and replace 'YetAnotherHttpHandler' atomically via staging/backup -->
   <Target Name="InstallYetAnotherHttpHandler" AfterTargets="AfterBuild" Condition="'$(InstallYetAnotherHttpHandler)' == 'true'">
-    <RemoveDir Directories="tmp"/>
+    <RemoveDir Directories="tmp;YetAnotherHttpHandler.staging;YetAnotherHttpHandler.backup"/>
     <Exec Command="git clone --no-checkout --depth=1  --filter=tree:0 --branch $(YetAnotherHttpHandlerVersion) https://github.com/Cysharp/YetAnotherHttpHandler tmp" ConsoleToMSBuild="true"/>
     <Exec Command="git sparse-checkout set --no-cone /src/YetAnotherHttpHandler" ConsoleToMSBuild="true" WorkingDirectory="tmp"/>
     <Exec Command="git checkout $(YetAnotherHttpHandlerVersion)" ConsoleToMSBuild="true" WorkingDirectory="tmp"/>
     <ItemGroup>
       <PackageFiles Include="tmp/src/YetAnotherHttpHandler/**/*.*"/>
     </ItemGroup>
-    <RemoveDir Directories="YetAnotherHttpHandler"/>
-    <Copy SourceFiles="@(PackageFiles)" DestinationFolder="YetAnotherHttpHandler/%(RecursiveDir)"/>
-    <RemoveDir Directories="tmp;obj"/>
+    <Copy SourceFiles="@(PackageFiles)" DestinationFolder="YetAnotherHttpHandler.staging/%(RecursiveDir)"/>
+    <ItemGroup>
+      <ExistingHandlerFiles Include="YetAnotherHttpHandler/**/*.*" Condition="Exists('YetAnotherHttpHandler')"/>
+      <StagedHandlerFiles Include="YetAnotherHttpHandler.staging/**/*.*"/>
+    </ItemGroup>
+    <Copy SourceFiles="@(ExistingHandlerFiles)" DestinationFolder="YetAnotherHttpHandler.backup/%(RecursiveDir)" Condition="'@(ExistingHandlerFiles)' != ''"/>
+    <RemoveDir Directories="YetAnotherHttpHandler" Condition="Exists('YetAnotherHttpHandler')"/>
+    <Move SourceFiles="@(StagedHandlerFiles)" DestinationFolder="YetAnotherHttpHandler/%(RecursiveDir)"/>
+    <RemoveDir Directories="YetAnotherHttpHandler.staging;YetAnotherHttpHandler.backup;tmp;obj"/>
+    <OnError ExecuteTargets="RestoreYetAnotherHttpHandlerBackup"/>
+  </Target>
+
+  <Target Name="RestoreYetAnotherHttpHandlerBackup">
+    <ItemGroup>
+      <BackupHandlerFiles Include="YetAnotherHttpHandler.backup/**/*.*" Condition="Exists('YetAnotherHttpHandler.backup')"/>
+    </ItemGroup>
+    <RemoveDir Directories="YetAnotherHttpHandler" Condition="'@(BackupHandlerFiles)' != '' And Exists('YetAnotherHttpHandler')"/>
+    <Move SourceFiles="@(BackupHandlerFiles)" DestinationFolder="YetAnotherHttpHandler/%(RecursiveDir)" Condition="'@(BackupHandlerFiles)' != ''"/>
+    <RemoveDir Directories="YetAnotherHttpHandler.staging;YetAnotherHttpHandler.backup;tmp"/>
   </Target>
 </Project>
