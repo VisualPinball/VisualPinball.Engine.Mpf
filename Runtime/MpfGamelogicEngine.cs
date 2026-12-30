@@ -128,6 +128,11 @@ namespace VisualPinball.Engine.Mpf.Unity
         // for diagnostics: whether the machine description stored in VPE matches MPF's
         private string _machineDescriptionStatus = "not checked";
 
+        // MPF sends DMD frames while its machine description is still being read, and only when they
+        // change: each display's last one is held until the displays are announced
+        private bool _displaysAnnounced;
+        private readonly Dictionary<string, DisplayFrameData> _framesBeforeAnnouncement = new();
+
         private readonly MpfOutputModel _nativeOutputModel = new(MonotonicMs);
         private NativeOutputSink _nativeOutputSink;
         private INativeOutputListener _nativeOutputs;
@@ -280,20 +285,26 @@ namespace VisualPinball.Engine.Mpf.Unity
                 return;
             }
 
-            OnDisplaysRequested?.Invoke(this, new RequestedDisplays(_mpfDotMatrixDisplays));
-            OnStarted?.Invoke(this, EventArgs.Empty);
-
+            // The DMDs come from MPF's machine description, so the displays are announced once it
+            // is read. A packaged table has no stored description, and announcing the stored one
+            // would leave its DMDs unknown.
             MachineDescription md;
             try
             {
                 md = await MpfWrangler.GetMachineDescription(timeout: 3f, ct);
             }
-            catch (Exception e) when (MpfWrangler.IsEnvironmentFailure(e))
+            catch (Exception e) when (MpfWrangler.IsEnvironmentFailure(e) || e is InvalidOperationException)
             {
+                // MPF didn't answer or isn't connected anymore: the stored DMDs are all there is
                 _machineDescriptionStatus = "could not be read from MPF";
                 Logger.Warn(e, "Could not get MPF's machine description to compare it with VPE's.");
+                AnnounceDisplays(_mpfDotMatrixDisplays ?? Array.Empty<DisplayConfig>());
+                OnStarted?.Invoke(this, EventArgs.Empty);
                 return;
             }
+
+            AnnounceDisplays(md.GetDmds().ToArray());
+            OnStarted?.Invoke(this, EventArgs.Empty);
 
             var differences = GetMachineDescriptionDifferences(md);
             if (differences.Count > 0)
@@ -907,7 +918,23 @@ namespace VisualPinball.Engine.Mpf.Unity
                 DisplayFrameFormat.Dmd24,
                 request.Frame.ToByteArray()
             );
+            if (!_displaysAnnounced)
+            {
+                _framesBeforeAnnouncement[request.Name ?? ""] = frameData;
+                return;
+            }
             OnDisplayUpdateFrame?.Invoke(this, frameData);
+        }
+
+        // Announces the displays, then shows what MPF sent for them before.
+        private void AnnounceDisplays(DisplayConfig[] displays)
+        {
+            _displaysAnnounced = true;
+            OnDisplaysRequested?.Invoke(this, new RequestedDisplays(displays));
+            var held = _framesBeforeAnnouncement.Values.ToList();
+            _framesBeforeAnnouncement.Clear();
+            foreach (var frame in held)
+                OnDisplayUpdateFrame?.Invoke(this, frame);
         }
 
         private void ExecuteMpfSetSegmentDisplayFrameRequest(
